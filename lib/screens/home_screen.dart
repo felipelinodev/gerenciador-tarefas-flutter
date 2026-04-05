@@ -323,6 +323,48 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
+  void _previousMonth() {
+    setState(() {
+      _selectedDate = DateTime(_selectedDate.year, _selectedDate.month - 1, 1);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelectedDate());
+  }
+
+  void _nextMonth() {
+    setState(() {
+      _selectedDate = DateTime(_selectedDate.year, _selectedDate.month + 1, 1);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelectedDate());
+  }
+
+  Future<void> _selectDateFromPicker() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.dark(
+              primary: AppColors.lime,
+              onPrimary: const Color(0xFF0A1200),
+              surface: AppColors.bgSecondaryDark,
+              onSurface: AppColors.textPrimaryDark,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && picked != _selectedDate) {
+      setState(() {
+        _selectedDate = picked;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelectedDate());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -409,11 +451,24 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               sliver: SliverToBoxAdapter(
                 child: Row(
                   children: [
-                    Text(
-                      '${_monthName(_selectedDate.month)} ${_selectedDate.year}',
-                      style: AppTypography.headingXL.copyWith(color: primary),
+                    GestureDetector(
+                      onTap: _selectDateFromPicker,
+                      child: Row(
+                        children: [
+                          Text(
+                            '${_monthName(_selectedDate.month)} ${_selectedDate.year}',
+                            style: AppTypography.headingXL.copyWith(color: primary),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: AppColors.lime,
+                            size: 24,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
+                    const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -430,6 +485,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           fontSize: 11,
                         ),
                       ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    RoundIconButton(
+                      icon: Icons.chevron_left_rounded,
+                      size: 36,
+                      onTap: _previousMonth,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    RoundIconButton(
+                      icon: Icons.chevron_right_rounded,
+                      size: 36,
+                      onTap: _nextMonth,
                     ),
                   ],
                 ),
